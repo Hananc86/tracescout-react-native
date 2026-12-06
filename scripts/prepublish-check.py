@@ -47,13 +47,13 @@ ALLOW = [
 # Internal identifiers that must never ship, matched by sha256 so that this
 # public script does not itself publish them. Each rule names the candidate
 # tokens it extracts; a token is blocked when its digest is pinned here.
-#   uuid:   a full UUID or a bare 8-hex prefix, compared lower-case
+#   uuid:   a full UUID, compared lower-case (no short prefix is pinned: an
+#           8-hex value has 2^32 candidates, so its digest would be reversible)
 #   dotted: a reverse-DNS identifier and every dotted prefix of 4+ segments
 #   phrase: every run of 2 or 3 consecutive capitalised words
 DIGEST_CLASSES = [
     ('internal lab project id', 'uuid', {
         '47ab0f732f978edd2e04f20630b0fe00b261afb7ebbb6cf2c9fd9f2e2d0a22a9',
-        '699f4fadd873bec83acd5026befd14b881994d178f6efaec342a9cb028ae02b9',
     }),
     ('internal lab bundle id', 'dotted', {
         '2000833e8500dad98c325e09d3c428daf42bb853229baa33a88c53b79e77f3a4',
@@ -63,8 +63,8 @@ DIGEST_CLASSES = [
         '1a9a658b5d023f73ec331216cf4069a4eeb9e4e85c1ccc6587e3c4ab5455cb64',
     }),
 ]
-_UUID = re.compile(r'(?i)(?<![0-9a-z])[0-9a-f]{8}(?:-[0-9a-f]{4}-[0-9a-f]{4}'
-                   r'-[0-9a-f]{4}-[0-9a-f]{12})?(?![0-9a-z])')
+_UUID = re.compile(r'(?i)(?<![0-9a-z])[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}'
+                   r'-[0-9a-f]{4}-[0-9a-f]{12}(?![0-9a-z])')
 _DOTTED = re.compile(r'\b[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*){3,}\b')
 _WORD = re.compile(r'\b[A-Z][a-z]+\b')
 
