@@ -13,7 +13,7 @@ import Foundation
 /// ## Why this exception exists
 ///
 /// It is too broad for the one configuration that is no longer an experiment.
-/// The synthetic Mobile Replay Lab is now a PRODUCT UAT fixture with an
+/// The synthetic Lab fixture is now a PRODUCT UAT configuration with an
 /// APPROVED baseline (`LAB FIDELITY BASELINE = MAXIMUM VISIBILITY`), and build
 /// 18 shipped that machinery while selecting rung H, so every ordinary the development fixture
 /// screen came back 100% masked. Requiring an operator to remember a segmented
@@ -23,7 +23,7 @@ import Foundation
 ///
 /// SO THIS IS NOT A GENERIC SDK BEHAVIOUR. It is the exact internal fixture
 /// configuration contract, and it fires ONLY when the configuration being saved
-/// IS the Mobile Replay Lab: exact project AND exact bundle. A wildcard, a
+/// IS the synthetic Lab fixture: exact project AND exact bundle. A wildcard, a
 /// prefix, an environment string, a build identity or a route would each turn a
 /// fixture contract into a policy.
 ///
@@ -55,9 +55,11 @@ public enum LabPostureAutoPersist {
 
     /// Pure, UIKit-free and Keychain-free so the rule is testable directly.
     public static func decide(projectId: String, bundleIdentifier: String?) -> Action {
-        guard projectId == ResolvedFidelityPolicy.labProjectId else { return .resetToStrict }
+        // No compiled-in Lab identity (the default SDK): never the Lab.
+        guard let lab = ResolvedFidelityPolicy.labIdentity else { return .resetToStrict }
+        guard projectId == lab.projectId else { return .resetToStrict }
         guard let bundle = bundleIdentifier,
-              bundle == ResolvedFidelityPolicy.labBundleId else { return .resetToStrict }
+              bundle == lab.bundleId else { return .resetToStrict }
         return .applyLabBaseline
     }
 

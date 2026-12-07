@@ -134,7 +134,7 @@ public final class RnBridge {
     /// decides nothing, so a nil recorder removes evidence and never
     /// changes an outcome.
     private let captureLog: CaptureDecisionRecorder?
-    /// Is the resolved Mobile Replay Lab maximum-visibility scope active?
+    /// Is the resolved synthetic Lab fixture maximum-visibility scope active?
     ///
     /// INJECTED, AND ABSENT MEANS FALSE. The subject-keyed cadence applies
     /// ONLY under the resolved Lab policy; every other caller keeps the

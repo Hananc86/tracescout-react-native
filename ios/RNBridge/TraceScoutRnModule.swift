@@ -342,7 +342,7 @@ final class TraceScoutRnModule: NSObject {
             // `effectivePolicy: strict`, which is direct evidence that the
             // fallback works rather than an absence we would have to interpret.
             fidelityEvidence: { [unowned self] in
-                guard Bundle.main.bundleIdentifier == ResolvedFidelityPolicy.labBundleId
+                guard ResolvedFidelityPolicy.isLabFixtureBundle(Bundle.main.bundleIdentifier)
                 else { return nil }
                 return self.beginOpenerSnapshot()
             },

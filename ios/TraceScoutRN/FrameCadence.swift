@@ -4,8 +4,8 @@ import Foundation
 ///
 /// ## The defect this exists for, measured
 ///
-/// Session `ts_1788531095320_4833f8e079dd` (RN iOS 0.3.0 (18), Mobile Replay
-/// Lab) visited six screens in 13.35 s and stored **two** frames, both on
+/// A measured internal RN iOS 0.3.0 (18) session visited six screens in
+/// 13.35 s and stored **two** frames, both on
 /// `profile`. Every other screen requested a snapshot and obtained a full
 /// coherent hierarchy — `markets` 196 nodes, `activity` 198 — so nothing was
 /// failing to settle and `hierarchy_unavailable` never fired. They were refused
@@ -109,7 +109,7 @@ public enum FrameCadence {
     ///
     /// - Parameters:
     /// - labActive: `ResolvedFidelityPolicy.labScopeActive` — the resolved
-    /// Mobile Replay Lab maximum-visibility scope. **FALSE takes the
+    /// synthetic Lab fixture maximum-visibility scope. **FALSE takes the
     /// certified build-18 path, byte for byte.** The correction is scoped to
     /// the Lab because widening the customer cadence is a separate decision
     /// with its own evidence, not a side effect of a TestFlight fix.
