@@ -3411,7 +3411,7 @@ object TraceScoutMobile {
  * `LossAuthority.Handle.recordTerminal`.**
  *
  * Authority: the lead's option-A ruling
- * `an explicit product decision`, which answers Mission Control an open product question
+ * `an explicit product decision`, which answers an open product question
  * the question the frozen `C18.md` left open — with a fixed policy:
  *
  * ```
