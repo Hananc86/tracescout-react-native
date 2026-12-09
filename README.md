@@ -60,6 +60,66 @@ That one line is the whole native-build change. With it, a clean template
 application compiles and links the module; see *Status* for exactly what was
 measured, and *Supported versions* for what integrating costs.
 
+### Expo (Android)
+
+The package ships an Expo config plugin, so a project that uses `expo prebuild`
+or EAS Build does not edit native files. Add it to the app config:
+
+```json
+{
+  "expo": {
+    "plugins": [["@tracescout/react-native", { "environment": "production" }]]
+  }
+}
+```
+
+Set the project id and ingest key in the environment of the **native build**:
+
+```sh
+export TRACESCOUT_PROJECT_ID=...  TRACESCOUT_INGEST_KEY=...
+npx expo run:android
+```
+
+On EAS Build, create both as EAS environment variables. Do not use an
+`EXPO_PUBLIC_` name: those are inlined into the JavaScript bundle. They are not
+plugin options either, and the plugin refuses them there. Nothing `expo prebuild`
+writes contains the values; the key is compiled into the app, as it is in any
+client, so use an ingest key and never a secret one. A build without both
+prints a warning and reports nothing.
+
+| option | default | |
+|---|---|---|
+| `environment` | `production` | |
+| `endpoint` | `https://api.tracescout.com` | must be https, except for a server on your own machine |
+| `visualFrames` | `false` | see *Privacy settings* |
+| `networkCapture` | `false` | see *Privacy settings* |
+| `interactionCapture` | `false` | see *Privacy settings* |
+
+The plugin writes all three capture switches at every launch, including when
+they are off. Change them through the plugin: a value set elsewhere lasts only
+until the next launch.
+
+The plugin raises `minSdkVersion` to 26. If you also use `expo-build-properties`
+with a lower `minSdkVersion`, list this plugin **before** it, or set 26 there:
+the plugin listed first has the last word.
+
+What it does not cover:
+
+- **Expo Go** cannot load native modules that it does not contain. Use a
+  development build.
+- **Screen layout** is recorded only for routes whose root view your app names
+  with `hostAttached`, as the example does. Nothing about this is specific to
+  Expo.
+- **iOS** is not configured by the plugin. The pod autolinks and stays inactive.
+- **Over-the-air updates.** An update replaces JavaScript only. A change to the
+  plugin options, the project id or the key needs a new native build. Sessions
+  carry the version and build number of the **installed native app**, so
+  sessions from an updated bundle are not distinguishable from those of the
+  bundle embedded in the same build, and no update id is recorded. The bundle
+  that ran cannot be identified from the session.
+
+There is a working app in [examples/expo](https://github.com/Hananc86/tracescout-react-native/tree/main/examples/expo).
+
 ### Supported versions
 
 The declared range is what the package allows. The "measured" column names the
@@ -72,10 +132,10 @@ here. Nothing in this table is a tested matrix.
 | | declared | measured |
 |---|---|---|
 | React Native | `>= 0.73` | **0.88.1** — run at next.1, built at next.3 |
-| Android | minSdk **26** | at next.3: compileSdk 37, buildTools 37.0.0, targetSdk 36, Gradle 9.4.1, Kotlin 2.2.0, JDK 21 — **release build only, not run** |
+| Android | minSdk **26** | at next.3: compileSdk 37, buildTools 37.0.0, targetSdk 36, Gradle 9.4.1, Kotlin 2.2.0, JDK 21 — bare React Native: **release build only, not run**; Expo: see its row |
 | iOS | 13.4 or later, Swift 5.9 | at next.1, on an iOS 18.5 simulator. **Not built at next.3** |
 | New Architecture | works | the module is a classic bridge module, which the New Architecture supports through interop |
-| Expo | not verified | it needs a config plugin for the native configuration step below, which this package does not yet ship |
+| Expo | Android, SDK 58 development builds, through the config plugin below. Not Expo Go, not iOS | Expo 58.1.2, React Native 0.88.2 (next.3): development build and minified release build run on an Android API-35 emulator, uploading to a local test server |
 
 Installing this SDK raises an Android application's `minSdk` to 26, because the
 capture transport's floor is 26 and that propagates through the manifest
@@ -235,14 +295,19 @@ the package owner's to make.
 What has been measured, stated per version — a proof belongs to the version it
 was run against and is not inherited by a later one:
 
-- **0.1.0-next.3 (this version) — Android build only.** An application
+- **0.1.0-next.3 (this version) — Android.** An application
   generated from the official React Native template (0.88.1) installed this
   version's packed tarball, autolinked it on both platforms, type-checked the
   public entry point against the shipped types, and built both the autolinked
   module and the whole application to a release APK, after the one required
   `minSdkVersion` change above. The installed copy under `node_modules` was
   byte-identical to all 249 files in the tarball, so nothing was being read
-  from a source tree. **Nothing was run**: no device, emulator or simulator.
+  from a source tree. That bare React Native application was not run.
+  An **Expo 58** application using the config plugin was built and **run** on
+  an Android API-35 emulator, as a development build and as a minified release
+  build: routes and lifecycle (and, in the development build, screen layout)
+  were recorded and uploaded to a local test server, which acknowledges what it
+  receives and does not validate it.
   **iOS was not built** at this version — autolinking resolves
   `TraceScoutRN.podspec`, which is not the same thing as a pod that compiled.
 - **0.1.0-next.1 — an integration run on both platforms.** A clean React
@@ -254,8 +319,9 @@ was run against and is not inherited by a later one:
   and no server received a chunk.
 
 So the strongest current claim for **this** version is that it installs,
-autolinks, type-checks and builds on Android; the both-platform runtime
-evidence is next.1's, and no version here has been shown to upload.
+autolinks, type-checks and builds on Android, and that an Expo application runs
+it on an emulator and uploads to a test server. The iOS runtime evidence is
+next.1's, and no version here has been shown to upload to TraceScout itself.
 
 `identify` is new in this prerelease. It is declared by all four native and
 JavaScript surfaces, the Android library compiles with it exposed to the React

@@ -1,0 +1,18 @@
+{
+  "name": "tracescout-expo-example",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "prebuild:android": "expo prebuild --platform android --no-install",
+    "android": "expo run:android",
+    "start": "expo start --dev-client"
+  },
+  "dependencies": {
+    "@tracescout/react-native": "file:./tracescout-react-native.tgz",
+    "expo": "58.1.2",
+    "expo-dev-client": "~58.0.22",
+    "react": "19.3.0",
+    "react-native": "0.88.2"
+  }
+}

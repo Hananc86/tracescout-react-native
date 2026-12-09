@@ -27,10 +27,13 @@
     "lib",
     "src",
     "android/build.gradle",
+    "android/consumer-rules.pro",
     "android/src",
     "ios",
     "TraceScoutRN.podspec",
     "react-native.config.js",
+    "app.plugin.js",
+    "plugin",
     "README.md",
     "LICENSE",
     "NOTICE"
@@ -41,7 +44,13 @@
     "typecheck": "tsc -p tsconfig.build.json --noEmit"
   },
   "peerDependencies": {
+    "expo": "*",
     "react-native": ">=0.73.0"
+  },
+  "peerDependenciesMeta": {
+    "expo": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "react-native": "0.88.1",

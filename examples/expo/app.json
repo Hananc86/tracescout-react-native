@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "TraceScout Expo Example",
+    "slug": "tracescout-expo-example",
+    "scheme": "tracescoutexpo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "android": {
+      "package": "com.tracescout.example.expo",
+      "versionCode": 1
+    },
+    "plugins": [
+      "expo-dev-client",
+      [
+        "@tracescout/react-native",
+        {
+          "environment": "development",
+          "endpoint": "http://10.0.2.2:18080"
+        }
+      ]
+    ]
+  }
+}
