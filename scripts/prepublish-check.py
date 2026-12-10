@@ -22,6 +22,11 @@ CLASSES = [
     ('internal spec section', r'\bTEST_MATRIX\b|(?:PLAN|REV\d+)\s*§|§\s*[\dA-Z]'),
     ('maintainer name', r'\bHanan\b|\bHANAN\b'),
     ('private fixture app', r'\bNorthstar\b'),
+    # An automated reviewer or assistant named in shipped source is an
+    # authorship sign and cites review threads a customer cannot see.
+    ('review tool reference',
+     r'\b(?:CodeRabbit|coderabbitai|Claude|Anthropic|ChatGPT|OpenAI|Codex'
+     r'|Copilot)\b'),
     ('competitor name',
      r'\b(?:LogRocket|Datadog|Sentry|FullStory|Smartlook|Hotjar|Mixpanel'
      r'|Amplitude|Bugsnag|Crashlytics|Embrace|Instabug)\b'),

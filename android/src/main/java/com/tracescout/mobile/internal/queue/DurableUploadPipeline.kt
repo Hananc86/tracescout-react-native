@@ -1383,7 +1383,7 @@ class DurableUploadPipeline(
                 // pre-batch screen's rule that a claim must never be reconciled
                 // "on behalf of the fallback". The rule is right where it is
                 // stated and does not apply here, and a review finding
-                // (CodeRabbit #4455080144) showed the guard created something
+                // showed the guard created something
                 // worse than the case it excluded: an unattributable head under a
                 // session whose claim is stranded was refused on EVERY drain with
                 // no request ever made — retention with no recovery, which is the
