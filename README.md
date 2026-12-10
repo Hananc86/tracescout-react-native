@@ -85,7 +85,8 @@ On EAS Build, create both as EAS environment variables. Do not use an
 plugin options either, and the plugin refuses them there. Nothing `expo prebuild`
 writes contains the values; the key is compiled into the app, as it is in any
 client, so use an ingest key and never a secret one. A build without both
-prints a warning and reports nothing.
+prints a warning and reports nothing. Only the environment is read: a Gradle
+property with the same name is ignored.
 
 | option | default | |
 |---|---|---|
@@ -98,6 +99,12 @@ prints a warning and reports nothing.
 The plugin writes all three capture switches at every launch, including when
 they are off. Change them through the plugin: a value set elsewhere lasts only
 until the next launch.
+
+The switches are written into the native project when `expo prebuild` runs. If
+you commit the generated `android/` directory, EAS Build does not run prebuild,
+so after changing any plugin option run `npx expo prebuild --platform android
+--clean` and commit the result; otherwise the build keeps the previous values,
+including a capture switch you turned off.
 
 The plugin raises `minSdkVersion` to 26. If you also use `expo-build-properties`
 with a lower `minSdkVersion`, list this plugin **before** it, or set 26 there:

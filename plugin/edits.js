@@ -114,13 +114,13 @@ function stripBlock(contents, what) {
 
 const GRADLE_BLOCK = `${BEGIN}
 // The values are read here, when the native app is built, from the environment
-// or from a Gradle property outside this project (~/.gradle/gradle.properties).
-// They are never written into this file.
+// of that build only. They are never written into this file, and a Gradle
+// property is not consulted: one kept in ~/.gradle for another app would be
+// compiled into this one without a warning.
 android {
     defaultConfig {
         ['TRACESCOUT_PROJECT_ID', 'TRACESCOUT_INGEST_KEY'].each { name ->
-            def value = (providers.environmentVariable(name).getOrNull() ?:
-                providers.gradleProperty(name).getOrNull() ?: '').trim()
+            def value = (providers.environmentVariable(name).getOrNull() ?: '').trim()
             if (!(value ==~ /[A-Za-z0-9._-]*/)) {
                 throw new GradleException(name + ' contains an unsupported character.')
             }

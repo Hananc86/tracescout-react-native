@@ -101,6 +101,13 @@ test('generated source names the build variables and no value', () => {
   assert.match(out, /TRACESCOUT_INGEST_KEY/);
 });
 
+test('credentials come from the build environment only, never a Gradle property', () => {
+  const g = e.editAppBuildGradle(GRADLE);
+  assert.match(g, /providers\.environmentVariable\(name\)/);
+  // A property in ~/.gradle for another app would be compiled in silently.
+  assert.doesNotMatch(g, /gradleProperty|findProperty|project\.properties/);
+});
+
 test('text from the options cannot leave its string literal', () => {
   for (const v of ['a"b', 'a$b', 'a b', 'a\nb', '']) refuses(() => e.resolveOptions({ environment: v }), /environment/);
   for (const v of ['https://a.example/$x', 'https://a.example/"', 'https://u:p@a.example', 'https://a.example/?k=1',
