@@ -90,11 +90,37 @@ jobs:
           python3 scripts/surface-agreement.py . | tee ci-results/surface.log
           python3 scripts/tests/pr3-surface-controls.py | tee ci-results/surface-controls.log
           node scripts/tests/pr3-native-dispatch.cjs | tee ci-results/native-dispatch.log
+          node --test scripts/tests/expo-plugin.test.cjs | tee ci-results/expo-plugin.log
           python3 scripts/prepublish-check.py . | tee ci-results/packed-files.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: package-${{ github.event.pull_request.head.sha }}
+          path: ci-results/
+          if-no-files-found: error
+
+  expo-prebuild:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Clean Expo consumer, prebuild checks (no native build)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ci-results
+          git -c safe.directory="$PWD" rev-parse HEAD | tee ci-results/head.txt
+          scripts/expo-consumer.sh "$RUNNER_TEMP/expo" 2>&1 | tee ci-results/expo-prebuild.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: expo-prebuild-${{ github.event.pull_request.head.sha }}
           path: ci-results/
           if-no-files-found: error
 
