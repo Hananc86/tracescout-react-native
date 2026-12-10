@@ -5,7 +5,7 @@ import Foundation
 /// ## The defect this exists for, measured
 ///
 /// Session `ts_1788675925459_67c45d873dd7` (RN iOS 0.3.0 (19), physical
-/// iPhone, Mobile Replay Lab) visited six screens in 21.7575 s and stored
+/// iPhone, synthetic Lab fixture) visited six screens in 21.7575 s and stored
 /// **six** frames — exactly one per screen. Median gap 4.4318 s, max 8.8296 s,
 /// best 1.4028 s. Replay was an image slider.
 ///
