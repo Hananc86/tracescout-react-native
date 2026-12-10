@@ -5,6 +5,7 @@ It reads the packed file list from `npm pack --dry-run` rather than walking the
 working tree, so it inspects the artifact a customer receives. Anything it
 reports is a release blocker; exit status is 0 only when every class is clean.
 """
+import hashlib
 import json
 import os
 import re
@@ -43,6 +44,61 @@ ALLOW = [
     (r'(?:TOKEN|Token)\s*=\s*"ts-position-safe"', 'functional sentinel constant'),
 ]
 
+# Internal identifiers that must never ship, matched by sha256 so that this
+# public script does not itself publish them. Each rule names the candidate
+# tokens it extracts; a token is blocked when its digest is pinned here.
+#   uuid:   a full UUID, compared lower-case (no short prefix is pinned: an
+#           8-hex value has 2^32 candidates, so its digest would be reversible)
+#   dotted: a reverse-DNS identifier and every dotted prefix of 4+ segments
+#   phrase: every run of 2 or 3 consecutive capitalised words
+DIGEST_CLASSES = [
+    ('internal lab project id', 'uuid', {
+        '47ab0f732f978edd2e04f20630b0fe00b261afb7ebbb6cf2c9fd9f2e2d0a22a9',
+    }),
+    ('internal lab bundle id', 'dotted', {
+        '2000833e8500dad98c325e09d3c428daf42bb853229baa33a88c53b79e77f3a4',
+    }),
+    ('internal lab or process name', 'phrase', {
+        '9ef86a7a6c8da64a1f59d262411473f8ac3df87f71b82df29f8c939ffb0a7873',
+        '1a9a658b5d023f73ec331216cf4069a4eeb9e4e85c1ccc6587e3c4ab5455cb64',
+    }),
+]
+_UUID = re.compile(r'(?i)(?<![0-9a-z])[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}'
+                   r'-[0-9a-f]{4}-[0-9a-f]{12}(?![0-9a-z])')
+_DOTTED = re.compile(r'\b[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*){3,}\b')
+_WORD = re.compile(r'\b[A-Z][a-z]+\b')
+
+
+def _candidates(kind, s):
+    if kind == 'uuid':
+        for m in _UUID.finditer(s):
+            yield m, m.group(0).lower()
+    elif kind == 'dotted':
+        for m in _DOTTED.finditer(s):
+            parts = m.group(0).split('.')
+            for n in range(4, len(parts) + 1):
+                yield m, '.'.join(parts[:n])
+    else:
+        words = list(_WORD.finditer(s))
+        for i, w in enumerate(words):
+            for n in (2, 3):
+                run = words[i:i + n]
+                if len(run) < n:
+                    break
+                if any(s[a.end():b.start()] != ' ' for a, b in zip(run, run[1:])):
+                    break
+                yield w, ' '.join(x.group(0) for x in run)
+
+
+def digest_hits(kind, digests, s):
+    seen = set()
+    for m, tok in _candidates(kind, s):
+        if m.start() in seen:
+            continue
+        if hashlib.sha256(tok.encode()).hexdigest() in digests:
+            seen.add(m.start())
+            yield m
+
 
 def packed_files(pkg_dir):
     out = subprocess.run(['npm', 'pack', '--dry-run', '--json'],
@@ -78,6 +134,25 @@ def main():
         print(f'  {name:28s} {status}')
         for rel, line, txt in hits[:8]:
             print(f'      {rel}:{line}: {txt!r}')
+        if len(hits) > 8:
+            print(f'      ... and {len(hits) - 8} more')
+        if hits:
+            findings.append((name, len(hits)))
+    for name, kind, digests in DIGEST_CLASSES:
+        hits = []
+        for rel in files:
+            p = os.path.join(pkg, rel)
+            try:
+                s = open(p, encoding='utf-8', errors='replace').read()
+            except OSError:
+                continue
+            for m in digest_hits(kind, digests, s):
+                hits.append((rel, s.count('\n', 0, m.start()) + 1))
+        print(f"  {name:28s} {'clean' if not hits else f'{len(hits)} HITS'}")
+        for rel, line in hits[:8]:
+            # The matched text is not echoed: printing it would publish it in
+            # every CI log this gate runs in.
+            print(f'      {rel}:{line}')
         if len(hits) > 8:
             print(f'      ... and {len(hits) - 8} more')
         if hits:
