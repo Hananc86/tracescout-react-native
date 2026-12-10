@@ -24,7 +24,7 @@ import Foundation
 /// Maximum visibility requires ALL FOUR, and any absence, mismatch or
 /// unreadable value yields the strict default:
 ///
-/// 1. the configured project is EXACTLY the Mobile Replay Lab
+/// 1. the configured project is EXACTLY the synthetic Lab fixture project
 /// 2. the running bundle is EXACTLY the synthetic fixture
 /// 3. the persisted Lab switch is on
 /// 4. the persisted rung is EXPLICITLY rung A
@@ -42,10 +42,41 @@ import Foundation
 /// them.
 public struct ResolvedFidelityPolicy: Equatable {
 
-    /// The exact synthetic Mobile Replay Lab project.
-    public static let labProjectId = "b253551c-45bd-4b17-b237-76bb03b64f2f"
-    /// The exact synthetic fixture bundle.
-    public static let labBundleId = "com.tracescout.mobile.fixture.rn"
+    /// The exact synthetic Lab fixture identity (project AND bundle), or nil.
+    ///
+    /// COMPILED IN, NEVER SUPPLIED. The identity is defined ONLY in
+    /// `LabFixture/LabFixtureIdentity.swift`, which ships ONLY in the private
+    /// `TraceScoutRN/LabFixture` subspec and compiles to nothing unless the
+    /// `TRACESCOUT_RN_LAB_FIXTURE` compilation condition is set. The default
+    /// SDK (the `Core` subspec, the public export) carries neither the file
+    /// nor the condition, so this is nil and every `resolve` returns
+    /// `strictDefault`. It is a `let` with no setter and no parameter: no app,
+    /// bridge call or runtime value can provide or replace it.
+    ///
+    /// Fails closed both ways: condition without the file is a compile error
+    /// (`LabFixtureIdentity` not found); file without the condition compiles
+    /// to nothing and leaves this nil.
+    static let labIdentity: LabIdentity? = {
+        #if TRACESCOUT_RN_LAB_FIXTURE
+        return LabFixtureIdentity.identity
+        #else
+        return nil
+        #endif
+    }()
+
+    /// The pair the Lab scope matches EXACTLY. Internal: not a public API.
+    struct LabIdentity: Equatable {
+        let projectId: String
+        let bundleId: String
+    }
+
+    /// True only when this build carries the Lab identity AND `bundle` is
+    /// exactly its fixture bundle. Always false in the default SDK.
+    static func isLabFixtureBundle(_ bundle: String?) -> Bool {
+        guard let lab = labIdentity, let bundle = bundle else { return false }
+        return bundle == lab.bundleId
+    }
+
     /// The rung the approved Lab baseline names.
     public static let labRung: FidelityRung = .a_maxVisibility
 
@@ -72,8 +103,9 @@ public struct ResolvedFidelityPolicy: Equatable {
                                bundleIdentifier: String?,
                                persistedLadderMode: Bool,
                                persistedRung: FidelityRung) -> ResolvedFidelityPolicy {
-        guard let project = configuredProjectId, project == labProjectId else { return strictDefault }
-        guard let bundle = bundleIdentifier, bundle == labBundleId else { return strictDefault }
+        guard let lab = labIdentity else { return strictDefault }
+        guard let project = configuredProjectId, project == lab.projectId else { return strictDefault }
+        guard let bundle = bundleIdentifier, bundle == lab.bundleId else { return strictDefault }
         guard persistedLadderMode else { return strictDefault }
         // THE RUNG MUST BE EXPLICITLY A. "Not H" would silently accept every
         // exploratory rung as the approved Lab baseline, and the baseline is a
