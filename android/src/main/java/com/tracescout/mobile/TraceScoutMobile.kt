@@ -2037,13 +2037,13 @@ object TraceScoutMobile {
         val cfg = boundTransport.config
         val up = boundTransport.uploader
         // Each call reports ITS OWN refusal: a stale code from an earlier
-        // capture would be read as this one's reason (CodeRabbit #1, an earlier change).
+        // capture would be read as this one's reason.
         lastFrameRefusal = null
         if (id.captureMode != "semantic_with_frames") return@guard null
         // Validated BEFORE anything is rasterized or a sequence is claimed:
         // `admit` runs as an argument of the builder, so a builder `require`
         // failing afterwards would leave a claimed number with no record — an
-        // unexplained gap that marks the session incomplete (CodeRabbit #2).
+        // unexplained gap that marks the session incomplete.
         // An unknown captureReason is already refused by frameCaptureDecision
         // inside the capturer, which also runs before admit.
         if (screenId.isBlank()) {
@@ -2074,7 +2074,7 @@ object TraceScoutMobile {
         // view, so every pixel rasterized was also classified.
         val target = root.rootView ?: root
         val snap = ViewHierarchySnapshotter.snapshot(target)
-        // A PARTIAL WALK IS NOT A PRIVACY CLASSIFICATION (CodeRabbit #3).
+        // A PARTIAL WALK IS NOT A PRIVACY CLASSIFICATION.
         // The capturer draws the WHOLE view and paints over only the nodes it
         // is handed; a walk that stopped at its node/depth/time budget leaves
         // the un-walked views drawn and unpainted. Refuse — never rasterize

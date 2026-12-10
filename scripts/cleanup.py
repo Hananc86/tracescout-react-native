@@ -32,6 +32,10 @@ _spec = _ilu.spec_from_file_location(
 _gate = _ilu.module_from_spec(_spec)
 _spec.loader.exec_module(_gate)
 _COMPETITORS = next(p for n, p in _gate.CLASSES if n == 'competitor name')
+# The emoji class the gate blocks, imported for the same reason: a badge rule
+# that knows fewer glyphs than the gate leaves a tree the gate refuses.
+_EMOJI = next(p for n, p in _gate.CLASSES if n == 'decorative emoji')
+_REVIEW_TOOLS = next(p for n, p in _gate.CLASSES if n == 'review tool reference')
 
 EXTS = ('kt', 'swift', 'ts', 'js', 'm', 'h', 'podspec')
 
@@ -40,6 +44,15 @@ RULES = [
     # --- decorative badges -------------------------------------------------
     (r'⚠️?⚠️?\s*', '', 'badge'),
     (r'⚠️?\s*', '', 'badge'),
+    # Any other glyph in the gate's emoji class (a star badge, for example).
+    (_EMOJI + r'+\s*', '', 'badge'),
+
+    # --- review-tool citations ---------------------------------------------
+    # "(Tool #123)" or "(Tool an earlier change finding [2])": the whole
+    # parenthetical goes. A bare mention becomes what it was: a review.
+    (r'[ \t]*\(' + _REVIEW_TOOLS + r'[^()]{0,60}\)', '', 'citation'),
+    (_REVIEW_TOOLS + r'\s*#\d+', 'a review finding', 'process'),
+    (_REVIEW_TOOLS, 'a review', 'process'),
 
     # --- citations in parentheses: the whole parenthetical goes ------------
     (r'[ \t]*\((?:see\s+)?(?:T-\d{2,4}|D-\d+|Q-\d+|E-\d+|F\d+P\d+-\d+)'
@@ -105,8 +118,12 @@ RULES = [
 
     # --- tidy what removal left behind ------------------------------------
     (r'^(\s*(?:///?|\*|/\*\*?)\s*)—\s*', r'\1', 'tidy'),
-    (r'[ \t]{2,}([^ \t])', r' \1', 'tidy'),
+    # Runs of blanks INSIDE a line only. Leading indentation is layout, and
+    # collapsing it re-indents every KDoc continuation line in a touched file.
+    (r'(?<=\S)[ \t]{2,}([^ \t])', r' \1', 'tidy'),
     (r'\(\s*\)', '', 'tidy'),
+    # A line comment whose only text was a removed citation keeps no stray stop.
+    (r'^(\s*//)[ \t]*[.,;:][ \t]*$', r'\1', 'tidy'),
     (r'\s+([.,;:])', r'\1', 'tidy'),
     (r'([.,;:])\1+', r'\1', 'tidy'),
     (r'[ \t]+$', '', 'tidy'),

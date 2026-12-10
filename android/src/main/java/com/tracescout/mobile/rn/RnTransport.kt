@@ -1477,7 +1477,7 @@ object RnTransport {
                 return RecoveryWorker.Outcome.RETRY
             // **F-15 IS DELIBERATELY NOT GIVEN AN ARM HERE, AND THE
             // REASON IS A MEASUREMENT THAT REVERSED A REVIEW SUGGESTION.**
-            // CodeRabbit #4455080099 asked for `F15_CHECKPOINT_BLOCKED ->
+            // a review finding asked for `F15_CHECKPOINT_BLOCKED ->
             // PERMANENT` and `F15_CHECKPOINT_RETRY_OWED -> RETRY` here, on the
             // ground that a blocked F-15 drain otherwise reaches the retry
             // result through `PENDING_NETWORK`. Both halves were driven, and
@@ -1612,7 +1612,7 @@ object RnTransport {
         // NEXT test's empty `drainOnce` then takes the finalizing branch and
         // builds a pipeline where it should have returned `rn_queue_empty`.
         // Every other piece of drain-relevant state is reset here; this one was
-        // added without it (CodeRabbit an earlier change finding [4]).
+        // added without it.
         finalizedSession = null
         // AND SO IS THE LAST DISPOSITION, which the row written for the line
         // above FOUND: `onDrainSettled` reads it to decide the next schedule,

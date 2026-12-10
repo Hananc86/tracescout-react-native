@@ -239,7 +239,7 @@ object FrameContentLossCodec {
         // 32 bits, so `4294967297` truncated to `1` and PASSED the check whose
         // own comment two lines up says an unsupported version is never read
         // anyway. Narrowing before validating is how a refusal stops refusing
-        // (CodeRabbit an earlier change finding [2]).
+        //
         if (ver != VERSION.toLong()) return Decoded.Refused(CodecRefusal.VERSION_UNSUPPORTED)
 
         val longs = ArrayList<Long>(7)
@@ -319,7 +319,7 @@ object FrameContentLossCodec {
                 // one: this codec declares an 11-character budget for
                 // `preCount` (see the frame-size comment above), and
                 // `Int.MAX_VALUE` is ten digits — a value needing more does not
-                // fit the field this codec writes (CodeRabbit an earlier change finding [2]).
+                // fit the field this codec writes.
                 if (preCount > Int.MAX_VALUE.toLong()) return Decoded.Refused(CodecRefusal.FIELD_TOO_LONG)
                 val postFp = next() ?: return Decoded.Refused(CodecRefusal.TRUNCATED)
                 if (postFp.length > MAX_FINGERPRINT) return Decoded.Refused(CodecRefusal.FIELD_TOO_LONG)
