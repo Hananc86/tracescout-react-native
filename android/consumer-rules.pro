@@ -7,3 +7,9 @@
 # minifies release builds by default.
 -keep class androidx.work.impl.WorkDatabase_Impl { <init>(); }
 -keep class * extends androidx.work.InputMerger { <init>(); }
+
+# A screen's layout names each view by its class, so that a replay can tell an
+# image or an input from a box. Without this a minified application reports
+# names such as "hc2". Names only: unused views are still removed. What is
+# masked or excluded does not depend on these names.
+-keepnames class com.facebook.react.views.** extends android.view.View

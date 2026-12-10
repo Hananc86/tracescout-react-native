@@ -135,7 +135,7 @@ here. Nothing in this table is a tested matrix.
 | Android | minSdk **26** | at next.3: compileSdk 37, buildTools 37.0.0, targetSdk 36, Gradle 9.4.1, Kotlin 2.2.0, JDK 21 — bare React Native: **release build only, not run**; Expo: see its row |
 | iOS | 13.4 or later, Swift 5.9 | at next.1, on an iOS 18.5 simulator. **Not built at next.3** |
 | New Architecture | works | the module is a classic bridge module, which the New Architecture supports through interop |
-| Expo | Android, SDK 58 development builds, through the config plugin below. Not Expo Go, not iOS | Expo 58.1.2, React Native 0.88.2 (next.3): development build and minified release build run on an Android API-35 emulator, uploading to a local test server |
+| Expo | Android, SDK 58 development builds, through the config plugin below. Not Expo Go, not iOS | Expo 58.1.2, React Native 0.88.2 (next.3): development build and minified release build run on an Android API-35 emulator, uploading to a test instance of the TraceScout API |
 
 Installing this SDK raises an Android application's `minSdk` to 26, because the
 capture transport's floor is 26 and that propagates through the manifest
@@ -305,9 +305,10 @@ was run against and is not inherited by a later one:
   from a source tree. That bare React Native application was not run.
   An **Expo 58** application using the config plugin was built and **run** on
   an Android API-35 emulator, as a development build and as a minified release
-  build: routes and lifecycle (and, in the development build, screen layout)
-  were recorded and uploaded to a local test server, which acknowledges what it
-  receives and does not validate it.
+  build. In both, routes, lifecycle and the layout of two screens were recorded,
+  uploaded to a test instance of the TraceScout API and read back from its
+  storage. The screen declared never-recorded was stored as shown, with no
+  layout.
   **iOS was not built** at this version — autolinking resolves
   `TraceScoutRN.podspec`, which is not the same thing as a pod that compiled.
 - **0.1.0-next.1 — an integration run on both platforms.** A clean React
@@ -320,8 +321,9 @@ was run against and is not inherited by a later one:
 
 So the strongest current claim for **this** version is that it installs,
 autolinks, type-checks and builds on Android, and that an Expo application runs
-it on an emulator and uploads to a test server. The iOS runtime evidence is
-next.1's, and no version here has been shown to upload to TraceScout itself.
+it on an emulator and uploads to a test instance of the TraceScout API. The iOS
+runtime evidence is next.1's, and no version here has been shown to upload to
+the production service.
 
 `identify` is new in this prerelease. It is declared by all four native and
 JavaScript surfaces, the Android library compiles with it exposed to the React
