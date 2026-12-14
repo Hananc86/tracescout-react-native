@@ -9,24 +9,27 @@ and a screen the application declares off-limits is never traversed at all.
 
 ## Install
 
-This package is **not on the npm registry**: `npm install @tracescout/react-native`
-cannot resolve it, and the first publication is the package owner's to make.
-Install a packed artifact instead.
+The package is published on the npm registry. `0.1.0-next.3` is the current
+prerelease, under both the `next` and `latest` dist-tags:
 
-For a released version, download the `.tgz` attached to its GitHub release and
-check it against the digest the release notes name. For the version in this
-repository, pack it yourself — there is no lockfile here, so use `npm install`:
+```sh
+npm install --save-exact @tracescout/react-native@0.1.0-next.3
+cd ios && pod install
+```
+
+Pin the exact version while the package is a prerelease. The published tarball's
+integrity is recorded in your lockfile; `npm ci` refuses a tarball that does not
+match it.
+
+To build the package from this repository instead (there is no lockfile here,
+so use `npm install`):
 
 ```sh
 npm install && npm run build && npm pack   # -> tracescout-react-native-<version>.tgz
 ```
 
-Then, in your application:
-
-```sh
-npm install /path/to/tracescout-react-native-<version>.tgz
-cd ios && pod install
-```
+and install that file in your application with
+`npm install /path/to/tracescout-react-native-<version>.tgz`.
 
 Autolinking registers the native module on both platforms: no `Podfile` edit
 and no `MainApplication` package-list edit is needed. One **build-file** change
@@ -138,9 +141,9 @@ here. Nothing in this table is a tested matrix.
 
 | | declared | measured |
 |---|---|---|
-| React Native | `>= 0.73` | **0.88.1** — run at next.1, built at next.3 |
+| React Native | `>= 0.73` | **0.88.1** — run at next.1, built at next.3 (Android and iOS) |
 | Android | minSdk **26** | at next.3: compileSdk 37, buildTools 37.0.0, targetSdk 36, Gradle 9.4.1, Kotlin 2.2.0, JDK 21 — bare React Native: **release build only, not run**; Expo: see its row |
-| iOS | 13.4 or later, Swift 5.9 | at next.1, on an iOS 18.5 simulator. **Not built at next.3** |
+| iOS | 13.4 or later, Swift 5.9 | next.3 from the registry: CocoaPods 1.15.2, Xcode 26.3, iOS Simulator SDK 26.2 — unsigned release build for the simulator, **not run**; run at next.1 on an iOS 18.5 simulator |
 | New Architecture | works | the module is a classic bridge module, which the New Architecture supports through interop |
 | Expo | Android, SDK 58 development builds, through the config plugin below. Not Expo Go, not iOS | Expo 58.1.2, React Native 0.88.2 (next.3): development build and minified release build run on an Android API-35 emulator, uploading to a test instance of the TraceScout API |
 
@@ -294,30 +297,33 @@ both clocks and the privacy posture are native and have no parameter to set.
 
 ## Status
 
-A prerelease, and **not published**: the package is absent from the npm
-registry, so there is no `next` dist-tag to install from and every version so
-far exists only as a packed artifact (see *Install*). The first publication is
-the package owner's to make.
+A prerelease, published on the npm registry as `0.1.0-next.3` (dist-tags `next`
+and `latest`). It is the package built from this repository's `main`.
 
 What has been measured, stated per version — a proof belongs to the version it
 was run against and is not inherited by a later one:
 
 - **0.1.0-next.3 (this version) — Android.** An application
   generated from the official React Native template (0.88.1) installed this
-  version's packed tarball, autolinked it on both platforms, type-checked the
-  public entry point against the shipped types, and built both the autolinked
-  module and the whole application to a release APK, after the one required
-  `minSdkVersion` change above. The installed copy under `node_modules` was
-  byte-identical to all 249 files in the tarball, so nothing was being read
-  from a source tree. That bare React Native application was not run.
+  version from the npm registry, autolinked it, type-checked the public entry
+  point against the shipped types, and built both the autolinked module and the
+  whole application to a release APK, after the one required `minSdkVersion`
+  change above. The installed copy under `node_modules` was byte-identical to
+  all 253 files in the published tarball, so nothing was being read from a
+  source tree. That bare React Native application was not run.
   An **Expo 58** application using the config plugin was built and **run** on
   an Android API-35 emulator, as a development build and as a minified release
   build. In both, routes, lifecycle and the layout of two screens were recorded,
   uploaded to a test instance of the TraceScout API and read back from its
   storage. The screen declared never-recorded was stored as shown, with no
   layout.
-  **iOS was not built** at this version — autolinking resolves
-  `TraceScoutRN.podspec`, which is not the same thing as a pod that compiled.
+- **0.1.0-next.3 (this version) — iOS.** The same template application
+  installed this version from the npm registry, `pod install` resolved the
+  `TraceScoutRN` pod from `node_modules`, and an unsigned release build for the
+  iOS simulator compiled the pod and linked its native module into the app.
+  With the package's podspec removed from that installed copy, the pod and the
+  native module were absent from the build, so the check detects a missing
+  native integration. The application was not run.
 - **0.1.0-next.1 — an integration run on both platforms.** A clean React
   Native 0.88.1 host application was built and launched against the next.1
   artifact, and 15/15 JavaScript bridge calls were exercised on an Android
@@ -326,11 +332,11 @@ was run against and is not inherited by a later one:
   a synthetic ingest key and an unroutable endpoint, so nothing was uploaded
   and no server received a chunk.
 
-So the strongest current claim for **this** version is that it installs,
-autolinks, type-checks and builds on Android, and that an Expo application runs
-it on an emulator and uploads to a test instance of the TraceScout API. The iOS
-runtime evidence is next.1's, and no version here has been shown to upload to
-the production service.
+So the strongest current claim for **this** version is that it installs from
+the registry, autolinks, type-checks and builds on Android and iOS, and that an
+Expo application runs it on an Android emulator and uploads to a test instance
+of the TraceScout API. The iOS runtime evidence is next.1's, and no version here
+has been shown to upload to the production service.
 
 `identify` is new in this prerelease. It is declared by all four native and
 JavaScript surfaces, the Android library compiles with it exposed to the React
