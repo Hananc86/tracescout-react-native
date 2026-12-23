@@ -421,7 +421,7 @@ public enum RnIncidentObserver {
     /// THE DEFECT THIS FIXES WAS A REAL DISCLOSURE, AND MY OWN TEST MISSED IT.
     /// `callStackSymbols` lines have the `backtrace_symbols(3)` shape
     ///
-    /// 4 NorthstarRN 0x0000000104f2a1b4 -[Foo bar:] + 44
+    /// 4 ExampleApp 0x0000000104f2a1b4 -[Foo bar:] + 44
     ///
     /// and the first version of this producer handed the WHOLE line to
     /// `boundSymbol`, so every emitted `symbol` carried the frame index, the

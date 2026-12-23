@@ -88,7 +88,7 @@ React Native 0.88.1 is a pinned development dependency for its real type declara
 Swift 6.0.3 image and the portable probe above; it proves transport interleavings,
 not Apple SDK compilation, CocoaPods integration, rendering or device execution.
 
-## Backup-review corrections (T-2120)
+## Admission and checkpoint regressions
 
 The bridge regression pauses an event before admission, then identifies another
 user or replaces its session. Sequence admission must use the current user and

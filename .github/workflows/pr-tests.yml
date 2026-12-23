@@ -92,6 +92,8 @@ jobs:
           node scripts/tests/pr3-native-dispatch.cjs | tee ci-results/native-dispatch.log
           node --test scripts/tests/expo-plugin.test.cjs | tee ci-results/expo-plugin.log
           python3 scripts/prepublish-check.py . | tee ci-results/packed-files.log
+          python3 scripts/prepublish-check.py --tracked . | tee ci-results/tracked-files.log
+          python3 scripts/tests/prepublish-check.test.py 2>&1 | tee ci-results/prepublish-controls.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
