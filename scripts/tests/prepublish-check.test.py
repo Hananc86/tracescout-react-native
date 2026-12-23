@@ -4,13 +4,16 @@
 Pinned names are private, so these controls pin made-up ones and check that the
 same code finds them. Paths and addresses are matched by shape and need no pin.
 """
+import contextlib
 import hashlib
 import importlib.util
+import io
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 SCRIPTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 sys.dont_write_bytecode = True
@@ -84,6 +87,46 @@ class TrackedGate(unittest.TestCase):
             r = self.run_gate(''.join(parts) + '\n')
             self.assertEqual(r.returncode, 1, parts)
             self.assertIn(cls, r.stdout.splitlines()[-1])
+
+    def test_planted_pinned_name_fails(self):
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, 'notes.md'), 'w', encoding='utf-8') as fh:
+                fh.write('ask Zebulon\n')
+            subprocess.run(['git', 'init', '-q', d], check=True)
+            subprocess.run(['git', '-C', d, 'add', 'notes.md'], check=True)
+            out = io.StringIO()
+            with mock.patch.object(gate, 'DIGEST_CLASSES',
+                                   [('made-up name', 'word', pin('zebulon'))]), \
+                    mock.patch.object(sys, 'argv', ['gate', '--tracked', d]), \
+                    contextlib.redirect_stdout(out):
+                self.assertEqual(gate.main(), 1)
+            self.assertIn('made-up name (1)', out.getvalue().splitlines()[-1])
+            self.assertNotIn('Zebulon', out.getvalue())
+
+    def test_credential_is_not_repeated(self):
+        value = 'tsk' + '_' + 'a1b2c3d4e5f6'
+        r = self.run_gate(value + '\n')
+        self.assertEqual(r.returncode, 1)
+        self.assertNotIn(value, r.stdout + r.stderr)
+
+    def test_link_text_is_scanned_and_a_missing_file_is_not_a_pass(self):
+        for target, expected in (('/home' + '/someone/x', 'private filesystem path'),
+                                 (None, 'COULD_NOT_RUN')):
+            with tempfile.TemporaryDirectory() as d:
+                path = os.path.join(d, 'entry')
+                if target:
+                    os.symlink(target, path)
+                else:
+                    open(path, 'w').close()
+                subprocess.run(['git', 'init', '-q', d], check=True)
+                subprocess.run(['git', '-C', d, 'add', 'entry'], check=True)
+                if not target:
+                    os.remove(path)
+                r = subprocess.run(
+                    [sys.executable, os.path.join(SCRIPTS, 'prepublish-check.py'),
+                     '--tracked', d], capture_output=True, text=True)
+                self.assertEqual(r.returncode, 1, r.stdout)
+                self.assertIn(expected, r.stdout + r.stderr)
 
     def test_no_files_is_not_a_pass(self):
         with tempfile.TemporaryDirectory() as d:

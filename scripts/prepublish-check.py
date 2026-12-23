@@ -42,6 +42,7 @@ CLASSES = [
      r'["\'][A-Za-z0-9_\-./+]{16,}["\']'),
     ('private evidence path', r'\bt\d{3,5}-work\b'),
 ]
+SECRET_CLASSES = {'ingest credential', 'bearer or api key literal'}
 # A literal a rule would otherwise flag, with the reason it is legitimate.
 ALLOW = [
     # The MIT text names no one; the copyright line is required and intended.
@@ -168,6 +169,19 @@ def tracked_files(repo_dir):
     return files
 
 
+def read_text(pkg_dir, rel):
+    path = os.path.join(pkg_dir, rel)
+    try:
+        # A link publishes its own text, not the file it points at.
+        if os.path.islink(path):
+            return os.readlink(path)
+        with open(path, encoding='utf-8', errors='replace') as fh:
+            return fh.read()
+    except OSError as e:
+        # A file that was not read was not checked.
+        raise SystemExit(f'COULD_NOT_RUN: cannot read {rel}: {e.strerror}')
+
+
 def main():
     args = sys.argv[1:]
     tracked = '--tracked' in args
@@ -178,6 +192,7 @@ def main():
     files = tracked_files(pkg) if tracked else packed_files(pkg)
     scope = 'tracked' if tracked else 'packed'
     print(f'{scope} files: {len(files)}')
+    texts = {rel: read_text(pkg, rel) for rel in files}
     allow = [(re.compile(p), why) for p, why in ALLOW]
     findings = []
     for name, pat in CLASSES:
@@ -186,20 +201,18 @@ def main():
         for rel in files:
             if tracked and (rel, name) in TRACKED_ALLOW:
                 continue
-            p = os.path.join(pkg, rel)
-            try:
-                s = open(p, encoding='utf-8', errors='replace').read()
-            except OSError:
-                continue
+            s = texts[rel]
             for m in rx.finditer(s):
                 if any(a.search(s[max(0, m.start() - 60):m.end() + 60]) for a, _ in allow):
                     continue
                 line = s.count('\n', 0, m.start()) + 1
-                hits.append((rel, line, m.group(0)[:60]))
+                # A credential is located, never repeated in the log.
+                shown = '(not shown)' if name in SECRET_CLASSES else repr(m.group(0)[:60])
+                hits.append((rel, line, shown))
         status = 'clean' if not hits else f'{len(hits)} HITS'
         print(f'  {name:28s} {status}')
         for rel, line, txt in hits[:8]:
-            print(f'      {rel}:{line}: {txt!r}')
+            print(f'      {rel}:{line}: {txt}')
         if len(hits) > 8:
             print(f'      ... and {len(hits) - 8} more')
         if hits:
@@ -207,11 +220,7 @@ def main():
     for name, kind, digests in DIGEST_CLASSES:
         hits = []
         for rel in files:
-            p = os.path.join(pkg, rel)
-            try:
-                s = open(p, encoding='utf-8', errors='replace').read()
-            except OSError:
-                continue
+            s = texts[rel]
             for start, _ in digest_hits(kind, digests, s):
                 hits.append((rel, s.count('\n', 0, start) + 1))
         print(f"  {name:28s} {'clean' if not hits else f'{len(hits)} HITS'}")
