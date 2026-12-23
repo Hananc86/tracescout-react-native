@@ -2,7 +2,7 @@
 """Rewrite the public SDK's comments for a public audience.
 
 What it removes: decorative warning badges, and references to internal
-development process -- task identifiers, board decisions, open-question
+development process -- task identifiers, decision records, open-question
 numbers, internal specification section numbers, named people and the private
 development fixture application. Those are citations to material a reader of
 the public package cannot see, so they are noise at best.
@@ -36,14 +36,38 @@ _COMPETITORS = next(p for n, p in _gate.CLASSES if n == 'competitor name')
 # that knows fewer glyphs than the gate leaves a tree the gate refuses.
 _EMOJI = next(p for n, p in _gate.CLASSES if n == 'decorative emoji')
 _REVIEW_TOOLS = next(p for n, p in _gate.CLASSES if n == 'review tool reference')
+_PRIVATE_PATH = next(p for n, p in _gate.CLASSES if n == 'private filesystem path')
+
+
+class PinnedName:
+    """A rule for a name the gate pins by digest and never spells out."""
+
+    def __init__(self, name):
+        self.kind, self.digests = next(
+            (k, d) for n, k, d in _gate.DIGEST_CLASSES if n == name)
+
+    def subn(self, rep, text):
+        out, last, count = [], 0, 0
+        for start, end in _gate.digest_hits(self.kind, self.digests, text):
+            # An identifier built on the name goes whole, not in part.
+            while end < len(text) and (text[end].isalnum() or text[end] == '_'):
+                end += 1
+            if start < last:
+                continue
+            while start > last and (text[start - 1].isalnum() or text[start - 1] == '_'):
+                start -= 1
+            out += [text[last:start], rep]
+            last, count = end, count + 1
+        return ''.join(out) + text[last:], count
+
 
 EXTS = ('kt', 'swift', 'ts', 'js', 'm', 'h', 'podspec')
 
 # Ordered: earlier rules may create text a later rule tidies.
 RULES = [
     # --- decorative badges -------------------------------------------------
-    (r'⚠️?⚠️?\s*', '', 'badge'),
-    (r'⚠️?\s*', '', 'badge'),
+    (r'\u26a0\ufe0f?\u26a0\ufe0f?\s*', '', 'badge'),
+    (r'\u26a0\ufe0f?\s*', '', 'badge'),
     # Any other glyph in the gate's emoji class (a star badge, for example).
     (_EMOJI + r'+\s*', '', 'badge'),
 
@@ -60,9 +84,9 @@ RULES = [
     (r'[ \t]*\(board (?:event|decision|ruling)[^()]{0,60}\)', '', 'citation'),
     (r'[ \t]*\((?:PLAN|REV\d+)\s*§[^()]{0,60}\)', '', 'citation'),
     (r'[ \t]*\(§[^()]{0,60}\)', '', 'citation'),
-    (r'[ \t]*\(lead ruling[^()]{0,80}\)', '', 'citation'),
+    (r'[ \t]*\(\blead ruling[^()]{0,80}\)', '', 'citation'),
     (r'[ \t]*\(MC-[A-Z0-9-]+\)', '', 'citation'),
-    (r'[ \t]*\(TEST_MATRIX[^()]{0,40}\)', '', 'citation'),
+    (r'[ \t]*\(\bTEST_MATRIX[^()]{0,40}\)', '', 'citation'),
     (r'[ \t]*\(measured[^()]{0,40}\)', '', 'citation'),
 
     # --- named internal documents become what they are --------------------
@@ -79,17 +103,15 @@ RULES = [
     (r'\blead rulings?\s+[A-Z0-9/]+(?:/[A-Z0-9]+)?', 'a product decision', 'process'),
     (r'\blead rulings?\b', 'a product decision', 'process'),
     # Absolute paths into the private development host and its evidence store.
-    (r'`?/root/[^\s`)]*`?', 'an internal record', 'private'),
-    (r'`?/srv/repos/[^\s`)]*`?', 'an internal record', 'private'),
-    (r'\brn-uat-evidence\b', 'an internal record', 'private'),
+    (r'`?' + _PRIVATE_PATH + r'[^\s`)]*`?', 'an internal record', 'private'),
+    (PinnedName('private evidence name'), 'an internal record', 'private'),
     (r'\bT-\d{2,4}\b', 'an earlier change', 'process'),
     (r'\bD-\d+\b', 'a product decision', 'process'),
     (r'\bQ-\d+\b', 'an open product question', 'process'),
 
     # --- people and private venues ----------------------------------------
-    (r"\bHanan's\b", "the maintainer's", 'private'),
-    (r'\b(?:Hanan|HANAN)\b', 'the maintainer', 'private'),
-    (r'\bNorthstar\b', 'the development fixture', 'private'),
+    (PinnedName('maintainer name'), 'the maintainer', 'private'),
+    (PinnedName('private fixture app'), 'the development fixture', 'private'),
 
     # --- third-party products named by name --------------------------------
     # The publish gate BLOCKS these, so without a rule here the export path
@@ -128,7 +150,8 @@ RULES = [
     (r'([.,;:])\1+', r'\1', 'tidy'),
     (r'[ \t]+$', '', 'tidy'),
 ]
-COMPILED = [(re.compile(p, re.M), r, t) for p, r, t in RULES]
+COMPILED = [(re.compile(p, re.M) if isinstance(p, str) else p, r, t)
+            for p, r, t in RULES]
 
 
 def clean_comment(text):
