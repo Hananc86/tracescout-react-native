@@ -803,7 +803,7 @@ object TraceScoutMobile {
                         "class" to (read?.integrityClass ?: "read_threw"))
                     -1
                 } else {
-                    // F7 R-2 (#2760): drain first, then classify — an EMPTY
+                    // F7 R-2: drain first, then classify — an EMPTY
                     // drain is the one moment no chunk can carry a disclosure,
                     // and the pipeline owns that decision.
                     var disposition = DurableUploadPipeline.Disposition.RETRYABLE_REMAINING

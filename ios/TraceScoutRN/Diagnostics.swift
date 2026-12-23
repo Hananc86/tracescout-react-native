@@ -6,7 +6,7 @@ import Foundation
 /// durability, relaunch continuity or offline→reconnect behaviour is otherwise
 /// unprovable, and an unprovable claim is one nobody should accept.
 ///
-/// Hard boundary (lead-ruled 2026-08-20), enforced by SHAPE, not convention:
+/// Hard boundary, enforced by SHAPE, not convention:
 /// - not exposed through `NativeModules.TraceScoutRn`, and no method here is
 /// reachable from general JS application code;
 /// - every member is a getter. There is NO mutator: no queue write, no

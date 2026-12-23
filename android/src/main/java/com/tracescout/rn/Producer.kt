@@ -10,7 +10,7 @@ package com.tracescout.rn
  * would let this producer claim `tracescout-android`, which the contract
  * forbids outright.
  *
- * Contract: TraceScout-API `docs/mobile/REACT_NATIVE_PRODUCER_POSTURE_V1.md`.
+ * The server-side producer posture contract, version 1, is the authority.
  */
 object Producer {
 

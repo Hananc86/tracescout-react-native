@@ -34,7 +34,7 @@ import androidx.annotation.RestrictTo
 /**
  * WHY A TYPED OUTCOME AND NOT A BOOLEAN.
  *
- * `#146` made the storage layer distinguish `at_capacity` from `io_error`,
+ * The storage layer was changed to distinguish `at_capacity` from `io_error`,
  * precisely because capacity cannot clear by itself. `park` then collapsed
  * both back into `true`/`false`, so the caller could not tell them apart — and
  * the pipeline mapped every failed park to a bounded WorkManager retry.

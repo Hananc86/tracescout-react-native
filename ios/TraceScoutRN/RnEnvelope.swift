@@ -3,7 +3,7 @@ import Foundation
 /// Envelope assembly for the React Native producer on iOS.
 ///
 /// A vendored restatement of the SAME wire contract the certified Android RN
-/// producer emits (SDK PR #94) — not a second protocol. Anything that differs
+/// producer emits — not a second protocol. Anything that differs
 /// here is a defect, and the arbiter is the canonical JSON Schema plus the
 /// deployed planner, exercised on REAL emitted bytes by the on-host wire gate.
 public enum RnEnvelope {

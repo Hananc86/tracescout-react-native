@@ -127,7 +127,7 @@ class EncryptedParkStore(
             val ar = records.append(r)
             if (!ar.stored) {
                 RecoveryTrace.log("park_append_refused", "reason" to (ar.reason ?: ""))
-                // CARRY THE DISTINCTION UPWARD. #146 made the store report
+                // CARRY THE DISTINCTION UPWARD. The store reports
                 // `at_capacity` separately from `io_error` because capacity
                 // cannot clear by itself; collapsing them here would put a
                 // permanently blocked condition on a bounded retry loop.

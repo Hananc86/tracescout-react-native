@@ -15,13 +15,31 @@ import re
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from comments import comment_spans  # noqa: E402
+
 CLASSES = [
     ('decorative emoji',
      r'[\U0001F300-\U0001FAFF\u2600-\u27bf\u2b00-\u2bff\ufe0f\u26a0\u2705\u274c]'),
     ('internal task id', r'\bT-\d{2,4}\b'),
     ('internal decision id', r'\bD-\d+\b|\bQ-\d+\b|\bMC-[A-Z0-9-]{4,}\b'),
     ('internal board reference',
-     r'\bboard (?:event|decision|ruling)|\blead rulings?\b'),
+     r'(?i)\bboard[ \t]+(?:(?:event|decision|ruling|finding)s?\b|#\d)'
+     r'|\blead[ \t-]+(?:rul(?:ing|ed)|decision)s?\b'),
+    # Read in comments only (see COMMENT_CLASSES).
+    ('internal change number', r'(?<![&\w])#\d{3,5}\b|\bPR[ \t]*#\d+\b'),
+    # Read in comments only. The second form is a stage number and its words; a
+    # stage with a single letter, a session called S1 in prose, or the storage
+    # service S3 is not one.
+    ('internal step id',
+     r'\b(?:(?:DU|FIX)-(?!(?:ME|IT|UP)\b)[A-Z0-9]+(?:-[A-Z0-9]+)*'
+     r'|PARITY-[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*'
+     r'|S\d-(?!(?:labelled|compatible|bucket|backed|hosted|style)\b)'
+     r'(?:[A-Za-z][A-Za-z0-9]{2,}|[A-Za-z0-9]{2}(?=-[A-Za-z0-9]))'
+     r'(?:-[A-Za-z0-9]+)*)\b'),
+    # OWNER- or any other upper-case words ending in a date.
+    ('dated decision id', r'\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+-20\d{6}\b'),
+    ('private repository name', r'\bTraceScout-[A-Z]\w*'),
     ('internal spec section', r'\bTEST_MATRIX\b|(?:PLAN|REV\d+)\s*§|§\s*[\dA-Z]'),
     # An automated reviewer or assistant named in shipped source is an
     # authorship sign and cites review threads a customer cannot see.
@@ -34,6 +52,16 @@ CLASSES = [
     # 10.0.x.x stays allowed: the Android emulator's host alias lives there.
     ('private address',
      r'\b10\.(?!0\.)\d+\.\d+\.\d+\b|\b192\.168\.\d+\.\d+\b'),
+    ('internal host name', r'(?i)\bpve-\w+'),
+    # The public contact, no-reply senders and reserved example domains pass. So
+    # does a Kotlin qualified `this`, and a script file named in a stack line.
+    ('email address',
+     r'(?i)(?<![\w.%+-])'
+     r'(?!support@tracescout\.com(?!\.?[\w-])|(?:this|super)@|no-?reply@)'
+     r'[\w.%+-]+@'
+     r'(?!(?:[\w-]+\.)*(?:example(?:\.(?:com|net|org))?|invalid|test|localhost'
+     r'|noreply\.github\.com)(?!\.?[\w-]))'
+     r'(?:[\w-]+\.)+(?!(?:js|mjs|cjs|jsx|ts|tsx)\b)[a-z]{2,}\b'),
     # Any machine-local home or service directory, whoever it belongs to.
     ('private filesystem path', r'/(?:root|(?:srv|home|Users)/[\w.-]+)/'),
     ('ingest credential', r'\btsk_[A-Za-z0-9_-]{8,}'),
@@ -42,7 +70,15 @@ CLASSES = [
      r'["\'][A-Za-z0-9_\-./+]{16,}["\']'),
     ('private evidence path', r'\bt\d{3,5}-work\b'),
 ]
-SECRET_CLASSES = {'ingest credential', 'bearer or api key literal'}
+# In source this comment walker reads, these are looked for in comments only: a
+# hash and digits in code can be a colour or a selector. Any other file, and
+# every file name, is read whole. JavaScript is among those: a quote inside a
+# regular expression would hide the comment after it from the walker.
+COMMENT_CLASSES = {'internal change number', 'internal step id'}
+COMMENT_EXTS = ('kt', 'java', 'swift', 'm', 'h')
+# Located, never repeated in the log.
+SECRET_CLASSES = {'ingest credential', 'bearer or api key literal',
+                  'internal host name', 'email address'}
 # A literal a rule would otherwise flag, with the reason it is legitimate.
 ALLOW = [
     # The MIT text names no one; the copyright line is required and intended.
@@ -182,6 +218,27 @@ def read_text(pkg_dir, rel):
         raise SystemExit(f'COULD_NOT_RUN: cannot read {rel}: {e.strerror}')
 
 
+def comments_only(rel, text):
+    """`text` with everything outside a comment blanked, offsets preserved."""
+    ext = rel.rsplit('.', 1)[-1]
+    if ext not in COMMENT_EXTS:
+        return text
+    out, last = [], 0
+    for a, b in comment_spans(text, ext):
+        out += [re.sub(r'[^\n]', ' ', text[last:a]), text[a:b]]
+        last = b
+    return ''.join(out) + re.sub(r'[^\n]', ' ', text[last:])
+
+
+def path_labels(files):
+    """How each file is named in the report: by position if its name is private."""
+    secret = [re.compile(p) for n, p in CLASSES if n in SECRET_CLASSES]
+    return {rel: f'file {i} of {len(files)} (name not shown)'
+            if any(rx.search(rel) for rx in secret)
+            or any(digest_hits(k, d, rel) for _, k, d in DIGEST_CLASSES) else rel
+            for i, rel in enumerate(files, 1)}
+
+
 def main():
     args = sys.argv[1:]
     tracked = '--tracked' in args
@@ -193,22 +250,26 @@ def main():
     scope = 'tracked' if tracked else 'packed'
     print(f'{scope} files: {len(files)}')
     texts = {rel: read_text(pkg, rel) for rel in files}
+    comments = {rel: comments_only(rel, s) for rel, s in texts.items()}
+    labels = path_labels(files)
+    # A file name is as public as its content. It is reported by its position
+    # in the list, so that a pinned name is not repeated in the log.
+    names = [(f'file name {i} of {len(files)}', rel) for i, rel in enumerate(files, 1)]
     allow = [(re.compile(p), why) for p, why in ALLOW]
     findings = []
     for name, pat in CLASSES:
         rx = re.compile(pat)
         hits = []
-        for rel in files:
+        read = comments if name in COMMENT_CLASSES else texts
+        for rel, s in list(read.items()) + names:
             if tracked and (rel, name) in TRACKED_ALLOW:
                 continue
-            s = texts[rel]
             for m in rx.finditer(s):
                 if any(a.search(s[max(0, m.start() - 60):m.end() + 60]) for a, _ in allow):
                     continue
                 line = s.count('\n', 0, m.start()) + 1
-                # A credential is located, never repeated in the log.
                 shown = '(not shown)' if name in SECRET_CLASSES else repr(m.group(0)[:60])
-                hits.append((rel, line, shown))
+                hits.append((labels.get(rel, rel), line, shown))
         status = 'clean' if not hits else f'{len(hits)} HITS'
         print(f'  {name:28s} {status}')
         for rel, line, txt in hits[:8]:
@@ -219,10 +280,9 @@ def main():
             findings.append((name, len(hits)))
     for name, kind, digests in DIGEST_CLASSES:
         hits = []
-        for rel in files:
-            s = texts[rel]
+        for rel, s in list(texts.items()) + names:
             for start, _ in digest_hits(kind, digests, s):
-                hits.append((rel, s.count('\n', 0, start) + 1))
+                hits.append((labels.get(rel, rel), s.count('\n', 0, start) + 1))
         print(f"  {name:28s} {'clean' if not hits else f'{len(hits)} HITS'}")
         for rel, line in hits[:8]:
             # The matched text is not echoed: printing it would publish it in

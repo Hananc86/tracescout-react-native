@@ -48,8 +48,8 @@ object Envelope {
  * [SDK_FAMILY] because it is the same KIND of fact: a per-binding
  * constant, not a per-screen measurement.
  *
- * THE GAP IT CLOSES (board finding `mobile-sdk-android-native` F-1,
- * measured by an earlier change). `envelope.schema.json` has always declared
+ * THE GAP IT CLOSES (found by measuring the
+ * emitted envelope). `envelope.schema.json` has always declared
  * `screen.kind` with a 7-value enum, the deployed ingest validates it
  * against that enum and stores it, the read path returns it
  * (`mobileReplayReadService.js` → `screenKind`, carried into the public

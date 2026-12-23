@@ -1177,8 +1177,8 @@ class RnBridge(
     }
 
     /**
- * **The host declares this session OVER.** Board ruling #2760's "definitive
- * session finalization", expressed as the one thing JS is allowed to say
+ * **The host declares this session OVER.** This is the "definitive
+ * session finalization" of the metadata-only checkpoint, expressed as the one thing JS is allowed to say
  * about it.
  *
  * **THIS IS NOT [lifecycle], AND THE TWO MUST NEVER BE WIRED

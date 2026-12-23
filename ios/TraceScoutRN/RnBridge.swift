@@ -1417,7 +1417,7 @@ public final class RnBridge {
                 // Canonical nested screen identity. A flat top-level screenId is
                 // a legacy alias the server's mobile_screens writer never reads:
                 // on Android it stored chunks that materialized NO screen row
-                // and rendered zero viewer chips (SDK PR #94).
+                // and rendered zero viewer chips.
                 ("screen", .screen(RnEnvelope.ScreenRef(screenId: routeId))),
                 ("snapshotId", .string(RnBridge.newSnapshotId())),
                 ("reason", .string("screen_entered")),

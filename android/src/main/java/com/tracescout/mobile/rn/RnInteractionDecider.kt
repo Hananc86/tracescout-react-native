@@ -11,7 +11,7 @@ import com.tracescout.rn.Treatment
 /**
  * Turns an observed gesture into ONE shared-policy decision.
  *
- * It decides nothing itself. Every rule lives in `InteractionPolicy` (#124);
+ * It decides nothing itself. Every rule lives in `InteractionPolicy`;
  * this assembles the facts, applies the fail-closed DOWN/UP join, and hands the
  * policy's own output onward. An adapter that restated the decision tree would
  * be a second policy, and the two would disagree exactly once.
@@ -395,7 +395,7 @@ internal object RnInteractionDecider {
  * The FINAL shape of an interaction, decided BEFORE anything is allocated.
  *
  * THE ORDER IS THE CONTRACT: recognise the tap, join DOWN/UP privacy,
- * ask #124, and only then — if the answer is POSITIONAL — check that the
+ * ask `InteractionPolicy`, and only then — if the answer is POSITIONAL — check that the
  * window geometry is inside the certified class and run the conversion. A
  * positional event is never allocated and then mutated into a redacted one
  * downstream, and no intermediate coordinate-bearing state is persisted.
