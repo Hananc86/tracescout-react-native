@@ -269,7 +269,7 @@ object RnWebViewAttach {
             return surfaces.map { Outcome.Refused("no_correlation") }
         }
         // EVERYTHING THAT TOUCHES A WebView RUNS ON THE UI THREAD — THIS IS
-        // F-23 (board #1506). `WebView.checkThread` THROWS when a WebView
+        // F-23. `WebView.checkThread` THROWS when a WebView
         // method is called off the thread that created it and `targetSdk > 18`,
         // and the only production caller of this function —
         // `TraceScoutRnModule.ensureWebViewAttached` — runs on the React Native

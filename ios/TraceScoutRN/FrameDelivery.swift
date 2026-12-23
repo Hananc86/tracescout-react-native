@@ -44,7 +44,7 @@ public protocol FrameDeliveryQueue {
 /// while a keyframe nothing can recreate costs everything.
 ///
 /// 3. **Settlement is by IDENTITY, not by POSITION.** The store is no longer a
-/// pure FIFO: since PR #128 freshness eviction and current-session-first
+/// pure FIFO: freshness eviction and current-session-first
 /// ordering both rewrite it, legitimately, while a POST is in flight. A
 /// settled frame is therefore removed wherever it now resides — see
 /// `settle(queue:identity:)`.
@@ -151,7 +151,7 @@ public enum FrameDelivery {
     /// identity-bound `frame-ack-1` arrived, the frame the server had committed
     /// was NOT at the head any more, and the old code logged the fact and left
     /// the bytes in place. The head can only have moved because something else
-    /// lawfully moved it — and after PR #128 there is exactly such a something:
+    /// lawfully moved it — and there is exactly such a something:
     /// freshness eviction and current-session-first reordering both rewrite the
     /// store while a POST is in flight. So the frame was posted again, answered
     /// `duplicate`, and each retry burned an attempt against a record that was

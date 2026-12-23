@@ -537,8 +537,8 @@ object RnEnvelope {
         // position, and the server refuses one (`interaction_coordinate_incomplete`
         // measured) — so the shape can never be half-emitted here.
         //
-        // A NON-FINITE COORDINATE EMITS NO POSITION AT ALL (decision
-        // RN-T34-NONFINITE-COORDS-20261015). The finiteness test lives HERE,
+        // A NON-FINITE COORDINATE EMITS NO POSITION AT ALL, by
+        // decision. The finiteness test lives HERE,
         // beside the pair invariant, because "is this a position?" is a question
         // about the PAIR and this is the one place that owns it; `value`'s
         // Float arm is the dispatcher-level backstop for every other Float.
@@ -790,8 +790,8 @@ object RnEnvelope {
         // type with no arm is not a compile error, it is a silently quoted
         // wire field.
         //
-        // A NON-FINITE FLOAT IS `null`, NOT `0` — decision
-        // RN-T34-NONFINITE-COORDS-20261015. `0` is a POSITION: the server
+        // A NON-FINITE FLOAT IS `null`, NOT `0`, by
+        // decision. `0` is a POSITION: the server
         // accepts it, so a NaN
         // transform would be stored as a real tap in the top-left corner —
         // a fabricated fact, which is the one thing `ReplayCoordinates` refuses

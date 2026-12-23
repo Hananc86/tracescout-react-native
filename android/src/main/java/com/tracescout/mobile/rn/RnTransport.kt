@@ -484,7 +484,7 @@ object RnTransport {
  * **DURABLE BEFORE ASSERTED.** The claim is recorded and nothing is
  * emitted. The finality-only checkpoint is produced by the shared
  * metadata-only path on a drain, which is why this — unlike the native
- * seam — *does* ask for one: #2760 says the checkpoint is emitted AT
+ * seam — *does* ask for one: the product decision is that the checkpoint is emitted AT
  * definitive finalization, and on this producer nothing else would ask.
  * It is a HINT through the existing `FlushSchedule` door, never an inline
  * upload, so there is still exactly one drain state machine.

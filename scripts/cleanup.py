@@ -35,6 +35,9 @@ _COMPETITORS = next(p for n, p in _gate.CLASSES if n == 'competitor name')
 # The emoji class the gate blocks, imported for the same reason: a badge rule
 # that knows fewer glyphs than the gate leaves a tree the gate refuses.
 _EMOJI = next(p for n, p in _gate.CLASSES if n == 'decorative emoji')
+_CHANGE, _DATED_ID, _REPOSITORY = (
+    next(p for n, p in _gate.CLASSES if n == name) for name in (
+        'internal change number', 'dated decision id', 'private repository name'))
 _REVIEW_TOOLS = next(p for n, p in _gate.CLASSES if n == 'review tool reference')
 _PRIVATE_PATH = next(p for n, p in _gate.CLASSES if n == 'private filesystem path')
 
@@ -63,6 +66,10 @@ class PinnedName:
 
 EXTS = ('kt', 'swift', 'ts', 'js', 'm', 'h', 'podspec')
 
+def _decision(m):
+    return ('A' if m.group(0)[0].isupper() else 'a') + ' product decision'
+
+
 # Ordered: earlier rules may create text a later rule tidies.
 RULES = [
     # --- decorative badges -------------------------------------------------
@@ -72,16 +79,19 @@ RULES = [
     (_EMOJI + r'+\s*', '', 'badge'),
 
     # --- review-tool citations ---------------------------------------------
-    # "(Tool #123)" or "(Tool an earlier change finding [2])": the whole
+    # "(Tool #N)" or "(Tool an earlier change finding [2])": the whole
     # parenthetical goes. A bare mention becomes what it was: a review.
     (r'[ \t]*\(' + _REVIEW_TOOLS + r'[^()]{0,60}\)', '', 'citation'),
     (_REVIEW_TOOLS + r'\s*#\d+', 'a review finding', 'process'),
     (_REVIEW_TOOLS, 'a review', 'process'),
 
     # --- citations in parentheses: the whole parenthetical goes ------------
+    (r'[ \t]*\((?:SDK[ \t]+)?(?:' + _CHANGE + r')\)', '', 'citation'),
+    (r'[ \t]*\((?:lead[ \t]+)?decision[ \t]+`?' + _DATED_ID + r'`?\)', '', 'citation'),
     (r'[ \t]*\((?:see\s+)?(?:T-\d{2,4}|D-\d+|Q-\d+|E-\d+|F\d+P\d+-\d+)'
      r'(?:[^()]{0,80}?)?\)', '', 'citation'),
-    (r'[ \t]*\(board (?:event|decision|ruling)[^()]{0,60}\)', '', 'citation'),
+    (r'[ \t]*\((?i:board)[ \t]+(?:(?:event|decision|ruling|finding)\b|#\d)[^()]{0,60}\)',
+     '', 'citation'),
     (r'[ \t]*\((?:PLAN|REV\d+)\s*§[^()]{0,60}\)', '', 'citation'),
     (r'[ \t]*\(§[^()]{0,60}\)', '', 'citation'),
     (r'[ \t]*\(\blead ruling[^()]{0,80}\)', '', 'citation'),
@@ -98,10 +108,17 @@ RULES = [
 
     # --- process references -----------------------------------------------
     (r'\bMC-[A-Z0-9-]+\b', 'an explicit product decision', 'process'),
-    (r'\bboard (?:event|decision|ruling)\s*#?\d*', 'a product decision', 'process'),
+    (r'(?i)\bboard[ \t]+(?:event|decision|ruling|finding)s?\b(?:[ \t]*#\d+)?'
+     r'|\bboard[ \t]+#\d+', _decision, 'process'),
+    (r'(?i)\blead[ \t-]+ruled\b', 'decided', 'process'),
+    (r'(?i)\blead[ \t-]+decisions?\b(?:[ \t]+`?(?-i:' + _DATED_ID + r')`?)?',
+     _decision, 'process'),
+    (r'`?' + _DATED_ID + r'`?', 'a product decision', 'process'),
+    (r'(?:\bSDK[ \t]+)?`?(?:' + _CHANGE + r')`?', 'an earlier change', 'process'),
+    (_REPOSITORY, 'a companion repository', 'private'),
     (r'\blead ruling\s+[A-Z0-9-]+(?:,\s*E-\d+)?', 'a product decision', 'process'),
     (r'\blead rulings?\s+[A-Z0-9/]+(?:/[A-Z0-9]+)?', 'a product decision', 'process'),
-    (r'\blead rulings?\b', 'a product decision', 'process'),
+    (r'(?i)\blead[ \t-]+rulings?\b', _decision, 'process'),
     # Absolute paths into the private development host and its evidence store.
     (r'`?' + _PRIVATE_PATH + r'[^\s`)]*`?', 'an internal record', 'private'),
     (PinnedName('private evidence name'), 'an internal record', 'private'),

@@ -5,8 +5,8 @@ import Foundation
 //
 // an earlier change recorded this slice as blocked on a FACT rather than on effort: the
 // attach needed the host app's declared origin allowlist, and no such
-// configured fact existed anywhere in the SDK. Board event #1388 is that
-// fact. This file is the one place the two native inputs meet.
+// configured fact existed anywhere in the SDK. The declared allowlist is now
+// that fact. This file is the one place the two native inputs meet.
 //
 // ## WHY A BINDING REFUSES INSTEAD OF BINDING WITH AN EMPTY POLICY
 //

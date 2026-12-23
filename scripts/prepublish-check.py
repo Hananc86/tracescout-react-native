@@ -15,13 +15,22 @@ import re
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from comments import comment_spans  # noqa: E402
+
 CLASSES = [
     ('decorative emoji',
      r'[\U0001F300-\U0001FAFF\u2600-\u27bf\u2b00-\u2bff\ufe0f\u26a0\u2705\u274c]'),
     ('internal task id', r'\bT-\d{2,4}\b'),
     ('internal decision id', r'\bD-\d+\b|\bQ-\d+\b|\bMC-[A-Z0-9-]{4,}\b'),
     ('internal board reference',
-     r'\bboard (?:event|decision|ruling)|\blead rulings?\b'),
+     r'(?i)\bboard[ \t]+(?:(?:event|decision|ruling|finding)s?\b|#\d)'
+     r'|\blead[ \t-]+(?:rul(?:ing|ed)|decision)s?\b'),
+    # Read in comments only (see COMMENT_CLASSES).
+    ('internal change number', r'(?<![&\w])#\d{3,5}\b|\bPR[ \t]*#\d+\b'),
+    # OWNER- or any other upper-case words ending in a date.
+    ('dated decision id', r'\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+-20\d{6}\b'),
+    ('private repository name', r'\bTraceScout-[A-Z]\w*'),
     ('internal spec section', r'\bTEST_MATRIX\b|(?:PLAN|REV\d+)\s*§|§\s*[\dA-Z]'),
     # An automated reviewer or assistant named in shipped source is an
     # authorship sign and cites review threads a customer cannot see.
@@ -42,6 +51,12 @@ CLASSES = [
      r'["\'][A-Za-z0-9_\-./+]{16,}["\']'),
     ('private evidence path', r'\bt\d{3,5}-work\b'),
 ]
+# In source this comment walker reads, these are looked for in comments only: a
+# hash and digits in code can be a colour or a selector. Any other file, and
+# every file name, is read whole. JavaScript is among those: a quote inside a
+# regular expression would hide the comment after it from the walker.
+COMMENT_CLASSES = {'internal change number'}
+COMMENT_EXTS = ('kt', 'java', 'swift', 'm', 'h')
 SECRET_CLASSES = {'ingest credential', 'bearer or api key literal'}
 # A literal a rule would otherwise flag, with the reason it is legitimate.
 ALLOW = [
@@ -182,6 +197,18 @@ def read_text(pkg_dir, rel):
         raise SystemExit(f'COULD_NOT_RUN: cannot read {rel}: {e.strerror}')
 
 
+def comments_only(rel, text):
+    """`text` with everything outside a comment blanked, offsets preserved."""
+    ext = rel.rsplit('.', 1)[-1]
+    if ext not in COMMENT_EXTS:
+        return text
+    out, last = [], 0
+    for a, b in comment_spans(text, ext):
+        out += [re.sub(r'[^\n]', ' ', text[last:a]), text[a:b]]
+        last = b
+    return ''.join(out) + re.sub(r'[^\n]', ' ', text[last:])
+
+
 def main():
     args = sys.argv[1:]
     tracked = '--tracked' in args
@@ -193,15 +220,19 @@ def main():
     scope = 'tracked' if tracked else 'packed'
     print(f'{scope} files: {len(files)}')
     texts = {rel: read_text(pkg, rel) for rel in files}
+    comments = {rel: comments_only(rel, s) for rel, s in texts.items()}
+    # A file name is as public as its content. It is reported by its position
+    # in the list, so that a pinned name is not repeated in the log.
+    names = [(f'file name {i} of {len(files)}', rel) for i, rel in enumerate(files, 1)]
     allow = [(re.compile(p), why) for p, why in ALLOW]
     findings = []
     for name, pat in CLASSES:
         rx = re.compile(pat)
         hits = []
-        for rel in files:
+        read = comments if name in COMMENT_CLASSES else texts
+        for rel, s in list(read.items()) + names:
             if tracked and (rel, name) in TRACKED_ALLOW:
                 continue
-            s = texts[rel]
             for m in rx.finditer(s):
                 if any(a.search(s[max(0, m.start() - 60):m.end() + 60]) for a, _ in allow):
                     continue
@@ -219,8 +250,7 @@ def main():
             findings.append((name, len(hits)))
     for name, kind, digests in DIGEST_CLASSES:
         hits = []
-        for rel in files:
-            s = texts[rel]
+        for rel, s in list(texts.items()) + names:
             for start, _ in digest_hits(kind, digests, s):
                 hits.append((rel, s.count('\n', 0, start) + 1))
         print(f"  {name:28s} {'clean' if not hits else f'{len(hits)} HITS'}")

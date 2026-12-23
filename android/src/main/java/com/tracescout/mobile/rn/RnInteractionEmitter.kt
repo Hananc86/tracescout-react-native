@@ -8,7 +8,7 @@ import java.util.UUID
 /**
  * The ONLY path from an admitted interaction decision to the durable queue.
  *
- * IT DECIDES NOTHING. Every privacy rule was settled upstream by #124 and the
+ * IT DECIDES NOTHING. Every privacy rule was settled upstream by `InteractionPolicy` and the
  * geometry gate; this builds the wire shape the decision already implies. A
  * second place that could choose whether to include a coordinate is a second
  * policy, and the two would disagree exactly once.

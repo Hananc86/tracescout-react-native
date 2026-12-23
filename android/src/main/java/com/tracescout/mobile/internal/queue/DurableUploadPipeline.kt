@@ -479,7 +479,7 @@ class DurableUploadPipeline(
  * recovered transport could deliver those retained records was for the host
  * app to be relaunched. A bound on a BURST is a rate limit; a bound on a
  * process is a ban, and nothing about a transient fault justifies one
- * (lead decision `F15-BOUNDED-RECOVERY-INTEGRATION-20261103`).
+ * (a product decision).
  *
  * So the counter is now one burst's worth, and [f15CarrierBurstAt] records
  * when the burst was spent so [f15Burst] can forgive it after a bounded
@@ -614,7 +614,7 @@ class DurableUploadPipeline(
  * `loss_checkpoint_through_not_chunk_aligned` refusal the gate exists to
  * prevent. `>= batchFirst` is a screen for a chunk that does not exist yet;
  * it is NEVER a proof of alignment, and [F15Boundary] is what stops it being
- * read as one (lead decision `F15-BOUNDED-RECOVERY-INTEGRATION-20261103`).
+ * read as one.
  */
     private fun f15GateFor(
         session: String,
@@ -3164,7 +3164,7 @@ class DurableUploadPipeline(
  * **F7 R-2 — THE GOVERNED TRIGGER. The one production caller of the
  * metadata-only emission, and the only shape it may produce.**
  *
- * Board decision #2760 (2026-10-27), verbatim:
+ * The product decision this implements, verbatim:
  *
  * > *"R-2 zero-chunk metadata-only checkpoint is emitted once at definitive
  * > session finalization when no replay chunk was durably emitted; use

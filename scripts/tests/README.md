@@ -44,7 +44,7 @@ scheduled, and a refused navigation leaves the interaction route unchanged; the
 stale-session half of that is exercised by the extracted probe's admission callback.
 
 `CommittedRecoveryIntegrationTest` requires the isolated real API/PostgreSQL harness
-in `TraceScout-API/test/mobile-loss-authority-forwarding-db.test.cjs`. Set
+kept with the server, a Node suite that is not part of this repository. Set
 `MLOSS_DB_URL` (synthetic database), `MLOSS_SDK_PROJECT` (this checkout’s `scripts/ci/android`),
 `MLOSS_GRADLE` (Gradle executable), `ANDROID_HOME`, and run that Node suite.
 The fixture starts a loopback-only controller endpoint and executes Kotlin with
