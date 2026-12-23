@@ -35,9 +35,10 @@ _COMPETITORS = next(p for n, p in _gate.CLASSES if n == 'competitor name')
 # The emoji class the gate blocks, imported for the same reason: a badge rule
 # that knows fewer glyphs than the gate leaves a tree the gate refuses.
 _EMOJI = next(p for n, p in _gate.CLASSES if n == 'decorative emoji')
-_CHANGE, _DATED_ID, _REPOSITORY = (
+_CHANGE, _DATED_ID, _REPOSITORY, _STEP_ID = (
     next(p for n, p in _gate.CLASSES if n == name) for name in (
-        'internal change number', 'dated decision id', 'private repository name'))
+        'internal change number', 'dated decision id', 'private repository name',
+        'internal step id'))
 _REVIEW_TOOLS = next(p for n, p in _gate.CLASSES if n == 'review tool reference')
 _PRIVATE_PATH = next(p for n, p in _gate.CLASSES if n == 'private filesystem path')
 
@@ -87,6 +88,8 @@ RULES = [
 
     # --- citations in parentheses: the whole parenthetical goes ------------
     (r'[ \t]*\((?:SDK[ \t]+)?(?:' + _CHANGE + r')\)', '', 'citation'),
+    (r'[ \t]*\((?:' + _STEP_ID + r')(?:[ \t]*[,/][ \t]*(?:' + _STEP_ID + r'))*\)',
+     '', 'citation'),
     (r'[ \t]*\((?:lead[ \t]+)?decision[ \t]+`?' + _DATED_ID + r'`?\)', '', 'citation'),
     (r'[ \t]*\((?:see\s+)?(?:T-\d{2,4}|D-\d+|Q-\d+|E-\d+|F\d+P\d+-\d+)'
      r'(?:[^()]{0,80}?)?\)', '', 'citation'),
@@ -115,6 +118,7 @@ RULES = [
      _decision, 'process'),
     (r'`?' + _DATED_ID + r'`?', 'a product decision', 'process'),
     (r'(?:\bSDK[ \t]+)?`?(?:' + _CHANGE + r')`?', 'an earlier change', 'process'),
+    (r'`?(?:' + _STEP_ID + r')`?', 'an earlier change', 'process'),
     (_REPOSITORY, 'a companion repository', 'private'),
     (r'\blead ruling\s+[A-Z0-9-]+(?:,\s*E-\d+)?', 'a product decision', 'process'),
     (r'\blead rulings?\s+[A-Z0-9/]+(?:/[A-Z0-9]+)?', 'a product decision', 'process'),
